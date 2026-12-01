@@ -227,6 +227,8 @@ public class BusinessSetting : AuditedEntity, ITenantOwned
     public bool SmsEnabled { get; set; } = true;
     /// <summary>Whether a new order starts with "Send SMS" switched on.</summary>
     public bool SmsOnNewOrders { get; set; }
+    /// <summary>Bangla (the default) or English. A Bangla SMS is Unicode, so it uses more SMS parts.</summary>
+    public SmsLanguage SmsLanguage { get; set; } = SmsLanguage.Bn;
 }
 
 public class AppUser : SoftDeletableEntity

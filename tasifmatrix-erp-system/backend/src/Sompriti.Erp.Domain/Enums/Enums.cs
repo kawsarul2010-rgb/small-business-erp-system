@@ -67,3 +67,6 @@ public enum AppUpdateType { Minor, Major }
 
 /// <summary>An AI feature, for the usage log and limits.</summary>
 public enum AiFeature { Help, AskBusiness, MemoScan }
+
+/// <summary>The language of the SMS a business sends its customers and suppliers.</summary>
+public enum SmsLanguage { Bn, En }

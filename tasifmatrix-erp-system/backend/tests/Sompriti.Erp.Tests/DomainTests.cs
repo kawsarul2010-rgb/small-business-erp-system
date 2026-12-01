@@ -424,6 +424,37 @@ public class SmsTemplateTests
         Assert.StartsWith("A very long company name that\n", text);
     }
 
+    [Fact]
+    public void Bangla_message_says_the_same_in_Bangla_with_whole_taka()
+    {
+        var text = SmsTemplates.Order(TransactionType.Sales, "Sompriti Enterprise", "100421", 1700m, 0m, new AccountTotals(13020m, 0m),
+            language: SmsLanguage.Bn);
+        Assert.Equal("Sompriti Enterprise\nইনভয়েস #100421 মোট: ৳1,700\nপরিশোধ: ৳0\nবাকি: ৳1,700\nমোট বাকি: ৳13,020\nhttps://tasifmatrix.com.bd", text);
+        // Unicode: 70 characters fit one SMS, so the Bangla message is 2 parts where the English one is 1.
+        Assert.Equal(2, SmsParts.Count(text));
+    }
+
+    [Fact]
+    public void Bangla_purchase_payment_and_previous_due_wording()
+    {
+        var purchase = SmsTemplates.Order(TransactionType.Purchase, "Sompriti Enterprise", "200015", 9800m, 2500.5m,
+            new AccountTotals(9800m, 2500.5m), language: SmsLanguage.Bn);
+        Assert.Contains("\nক্রয় #200015 মোট: ৳9,800\nপরিশোধ: ৳2,500.50\nবাকি: ৳7,299.50\n", purchase);
+
+        var opening = SmsTemplates.Order(TransactionType.Sales, "Sompriti Enterprise", "100020", 1246549m, 0m, Account,
+            openingDue: true, language: SmsLanguage.Bn);
+        Assert.Contains("\nআগের বাকি: ৳1,246,549\n", opening);
+        Assert.DoesNotContain("#100020", opening);
+    }
+
+    [Fact]
+    public void Bangla_messages_stay_within_three_parts_even_with_large_amounts()
+    {
+        var text = SmsTemplates.Order(TransactionType.Sales, "A company name thirty chars xx", "100417", 9999999.99m, 0m,
+            new AccountTotals(99999999.99m, 0m), language: SmsLanguage.Bn);
+        Assert.True(SmsParts.Count(text) <= 3, $"{SmsParts.Count(text)} parts");
+    }
+
     [Theory]
     [InlineData("Sompriti Enterprise", 12450, 148200, 120000)]
     [InlineData("A company name thirty chars xx", 99999, 999999, 999999)]

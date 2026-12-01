@@ -437,12 +437,38 @@ public static class SmsTemplates
 
     /// <param name="orderPaid">Paid on this order so far, the new payment included.</param>
     /// <param name="account">The party's whole account (every FINAL order), this order included.</param>
+    //
+    // In Bangla the same six lines, with ৳ and no ".00" on whole amounts to keep it short:
+    //
+    //   Rahman Traders
+    //   ইনভয়েস #100019 মোট: ৳74,590
+    //   পরিশোধ: ৳0
+    //   বাকি: ৳74,590
+    //   মোট বাকি: ৳919,139
+    //   https://tasifmatrix.com.bd
+    //
+    // Any Bangla letter makes the whole SMS Unicode (70 characters in one part, 67 per part when
+    // longer), so this is usually 2 parts where the English one is 1 (see SmsParts).
+
     /// <param name="openingDue">The order is a previous due ("আগের বাকি"), which has no invoice.</param>
     public static string Order(TransactionType type, string companyName, string orderNumber, decimal orderTotal, decimal orderPaid,
-        AccountTotals account, bool openingDue = false)
+        AccountTotals account, bool openingDue = false, SmsLanguage language = SmsLanguage.En)
     {
         var company = companyName.Trim();
         if (company.Length > 30) company = company[..30].TrimEnd();
+        if (language == SmsLanguage.Bn)
+        {
+            var head = openingDue
+                ? $"আগের বাকি: ৳{Taka(orderTotal)}"
+                : $"{(type == TransactionType.Sales ? "ইনভয়েস" : "ক্রয়")} #{orderNumber} মোট: ৳{Taka(orderTotal)}";
+            return string.Join("\n",
+                company,
+                head,
+                $"পরিশোধ: ৳{Taka(orderPaid)}",
+                $"বাকি: ৳{Taka(orderTotal - orderPaid)}",
+                $"মোট বাকি: ৳{Taka(account.Due)}",
+                Website);
+        }
         var first = openingDue
             ? $"Previous Due: Tk {Amount(orderTotal)}"
             : $"{(type == TransactionType.Sales ? "Invoice" : "Purchase")} #{orderNumber} Total: Tk {Amount(orderTotal)}";
@@ -459,6 +485,10 @@ public static class SmsTemplates
     public const string Website = "https://tasifmatrix.com.bd";
 
     private static string Amount(decimal value) => value.ToString("#,##0.00", CultureInfo.InvariantCulture);
+
+    /// <summary>1,700 for a whole amount, 2,500.50 with paisa.</summary>
+    private static string Taka(decimal value) =>
+        value.ToString(value == decimal.Truncate(value) ? "#,##0" : "#,##0.00", CultureInfo.InvariantCulture);
 }
 
 

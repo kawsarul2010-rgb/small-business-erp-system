@@ -11,14 +11,15 @@ namespace Sompriti.Erp.Application.Settings;
 /// business sent this month (Bangladesh time), so it can check what it is billed for.
 /// </summary>
 public sealed record BusinessSettingsDto(bool SmsEnabled, bool SmsOnNewOrders, int SmsSentThisMonth, int SmsPartsThisMonth,
-    Guid? Revision, DateTimeOffset? UpdatedDate, string? UpdatedByUserName);
+    Guid? Revision, DateTimeOffset? UpdatedDate, string? UpdatedByUserName, SmsLanguage SmsLanguage = SmsLanguage.Bn);
 
-public sealed record BusinessSettingsRequest(bool? SmsEnabled, bool? SmsOnNewOrders, Guid? Revision);
+/// <param name="SmsLanguage">Optional: left out (an older app), the language stays as it is.</param>
+public sealed record BusinessSettingsRequest(bool? SmsEnabled, bool? SmsOnNewOrders, Guid? Revision, SmsLanguage? SmsLanguage = null);
 
 /// <summary>SMS switches of the signed-in business, with the defaults when it never saved any.</summary>
-public sealed record SmsSettings(bool SmsEnabled, bool SmsOnNewOrders)
+public sealed record SmsSettings(bool SmsEnabled, bool SmsOnNewOrders, SmsLanguage SmsLanguage = SmsLanguage.Bn)
 {
-    public static readonly SmsSettings Defaults = new(SmsEnabled: true, SmsOnNewOrders: false);
+    public static readonly SmsSettings Defaults = new(SmsEnabled: true, SmsOnNewOrders: false, SmsLanguage: SmsLanguage.Bn);
 }
 
 public sealed class BusinessSettingsService(IAppDbContext db, TimeProvider clock)
@@ -27,7 +28,7 @@ public sealed class BusinessSettingsService(IAppDbContext db, TimeProvider clock
     public static async Task<SmsSettings> SmsAsync(IAppDbContext db, CancellationToken ct)
     {
         var row = await db.BusinessSettings.AsNoTracking().FirstOrDefaultAsync(ct);
-        return row is null ? SmsSettings.Defaults : new SmsSettings(row.SmsEnabled, row.SmsOnNewOrders);
+        return row is null ? SmsSettings.Defaults : new SmsSettings(row.SmsEnabled, row.SmsOnNewOrders, row.SmsLanguage);
     }
 
     public async Task<BusinessSettingsDto> GetAsync(CancellationToken ct)
@@ -43,7 +44,7 @@ public sealed class BusinessSettingsService(IAppDbContext db, TimeProvider clock
             .ToListAsync(ct);
 
         return new BusinessSettingsDto(row?.SmsEnabled ?? defaults.SmsEnabled, row?.SmsOnNewOrders ?? defaults.SmsOnNewOrders,
-            sent.Count, sent.Sum(), row?.Revision, row?.UpdatedDate, row?.UpdatedByUserName);
+            sent.Count, sent.Sum(), row?.Revision, row?.UpdatedDate, row?.UpdatedByUserName, row?.SmsLanguage ?? defaults.SmsLanguage);
     }
 
     public async Task<BusinessSettingsDto> UpdateAsync(BusinessSettingsRequest r, CancellationToken ct)
@@ -65,6 +66,7 @@ public sealed class BusinessSettingsService(IAppDbContext db, TimeProvider clock
         }
         row.SmsEnabled = r.SmsEnabled!.Value;
         row.SmsOnNewOrders = r.SmsOnNewOrders!.Value;
+        if (r.SmsLanguage is { } language) row.SmsLanguage = language;
         await db.SaveChangesAsync(ct);
         return await GetAsync(ct);
     }

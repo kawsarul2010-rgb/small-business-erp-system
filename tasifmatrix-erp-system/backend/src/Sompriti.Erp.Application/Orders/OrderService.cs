@@ -465,7 +465,7 @@ public abstract class OrderService<TOrder, TLine, TPayment, TParty>(
         // SMS 1 of 2: the order is confirmed - its total, paid and due, and the party's total due.
         await QueueSmsAsync(order,
             Type == TransactionType.Sales ? "SALES_ORDER" : "PURCHASE_ORDER", order.Uuid,
-            (company, account) => SmsTemplates.Order(Type, company, order.OrderNumber!, order.TotalAmount, order.TotalPaidAmount, account, order.IsOpeningDue), ct);
+            (company, account, language) => SmsTemplates.Order(Type, company, order.OrderNumber!, order.TotalAmount, order.TotalPaidAmount, account, order.IsOpeningDue, language), ct);
 
         await Db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -569,7 +569,7 @@ public abstract class OrderService<TOrder, TLine, TPayment, TParty>(
         // SMS 2 of 2: after the payment - this order paid and due so far, and the party's total due.
         await QueueSmsAsync(order,
             Type == TransactionType.Sales ? "SALES_ORDER_PAYMENT" : "PURCHASE_ORDER_PAYMENT", payment.Uuid,
-            (company, account) => SmsTemplates.Order(Type, company, order.OrderNumber!, order.TotalAmount, order.TotalPaidAmount, account, order.IsOpeningDue), ct);
+            (company, account, language) => SmsTemplates.Order(Type, company, order.OrderNumber!, order.TotalAmount, order.TotalPaidAmount, account, order.IsOpeningDue, language), ct);
 
         await Db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -582,7 +582,7 @@ public abstract class OrderService<TOrder, TLine, TPayment, TParty>(
     /// - every FINAL order of this kind for the same customer or supplier - already includes it.
     /// </summary>
     private async Task QueueSmsAsync(TOrder order, string referenceType, Guid referenceUuid,
-        Func<string, AccountTotals, string> message, CancellationToken ct)
+        Func<string, AccountTotals, SmsLanguage, string> message, CancellationToken ct)
     {
         // Three switches, all needed: the order, the customer or supplier, and the business.
         if (!order.SendSms) return;
@@ -598,7 +598,7 @@ public abstract class OrderService<TOrder, TLine, TPayment, TParty>(
             Money.Round(await finals.SumAsync(o => o.TotalPaidAmount, ct)));
 
         var now = clock.GetUtcNow();
-        var text = message(company.CompanyName, account);
+        var text = message(company.CompanyName, account, business.SmsLanguage);
         var parts = SmsParts.Count(text);
 
         // Prepaid SMS: the message takes its parts from the balance in this same transaction. With

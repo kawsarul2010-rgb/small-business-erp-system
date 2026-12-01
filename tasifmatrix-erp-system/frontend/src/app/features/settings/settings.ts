@@ -1,11 +1,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { MatButtonToggleGroup, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { RouterLink } from '@angular/router';
 import { ApiService, problemOf } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { BusinessSettings } from '../../core/models';
+import { BusinessSettings, SmsLanguage } from '../../core/models';
 import { NotifyService } from '../../core/notify.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { InviteStaff } from '../../shared/invite-staff';
@@ -17,7 +18,7 @@ import { InviteStaff } from '../../shared/invite-staff';
  */
 @Component({
   selector: 'app-settings',
-  imports: [TranslatePipe, InviteStaff, RouterLink, MatIconModule, MatProgressBarModule, MatSlideToggleModule],
+  imports: [TranslatePipe, InviteStaff, RouterLink, MatButtonToggleModule, MatIconModule, MatProgressBarModule, MatSlideToggleModule],
   template: `
     <div class="page narrow">
       <div class="page-header">
@@ -63,6 +64,21 @@ import { InviteStaff } from '../../shared/invite-staff';
             <mat-slide-toggle [checked]="s.smsOnNewOrders" [disabled]="saving() || !s.smsEnabled" (change)="save('smsOnNewOrders', $event)" [attr.aria-label]="'Turn SMS on for new orders' | t" />
           </div>
 
+          <div class="switch-row" [class.off]="!s.smsEnabled">
+            <mat-icon>translate</mat-icon>
+            <div class="switch-text">
+              <span class="switch-title">{{ 'SMS language' | t }}</span>
+              <span class="switch-hint">{{ (s.smsLanguage === 'BN'
+                ? 'Bangla: an order SMS is usually 2 SMS, because a Bangla SMS holds only 70 characters.'
+                : 'English: an order SMS is usually 1 SMS (160 characters).') | t }}</span>
+            </div>
+            <mat-button-toggle-group #langGroup="matButtonToggleGroup" class="lang-toggle" hideSingleSelectionIndicator [value]="s.smsLanguage"
+                                     [disabled]="saving()" (change)="saveLanguage($event.value, langGroup)" [attr.aria-label]="'SMS language' | t">
+              <mat-button-toggle value="BN">বাংলা</mat-button-toggle>
+              <mat-button-toggle value="EN">English</mat-button-toggle>
+            </mat-button-toggle-group>
+          </div>
+
           <div class="rules">
             <mat-icon>info</mat-icon>
             <div>
@@ -96,6 +112,8 @@ import { InviteStaff } from '../../shared/invite-staff';
     .usage div { display: flex; flex-direction: column; gap: 2px; }
     .usage .k { font-size: 12.5px; color: var(--erp-muted); }
     .usage strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+    .lang-toggle { flex: none; }
+    .lang-toggle .mat-button-toggle { font-size: 13.5px; }
     .log-link { margin-left: auto; font-size: 13px; font-weight: 550; color: var(--erp-brand); text-decoration: none; }
     .log-link:hover { text-decoration: underline; }
   `,
@@ -123,15 +141,30 @@ export class SettingsPage implements OnInit {
   }
 
   save(field: 'smsEnabled' | 'smsOnNewOrders', change: MatSlideToggleChange): void {
+    this.put({ [field]: change.checked }, () => (change.source.checked = !change.checked));
+  }
+
+  /** Bangla or English for the SMS customers and suppliers get. */
+  saveLanguage(language: SmsLanguage, group: MatButtonToggleGroup): void {
+    const before = this.settings()!.smsLanguage;
+    if (language === before) return;
+    this.put({ smsLanguage: language }, () => (group.value = before));
+  }
+
+  /** Saves the settings with one value changed; on failure puts the control back to what is saved. */
+  private put(change: Partial<BusinessSettings>, undo: () => void): void {
     const current = this.settings()!;
-    const body = { smsEnabled: current.smsEnabled, smsOnNewOrders: current.smsOnNewOrders, revision: current.revision, [field]: change.checked };
+    const body = {
+      smsEnabled: current.smsEnabled, smsOnNewOrders: current.smsOnNewOrders, smsLanguage: current.smsLanguage,
+      revision: current.revision, ...change,
+    };
     this.saving.set(true);
     this.api.put<BusinessSettings>('/settings', body).subscribe({
       next: (s) => { this.settings.set(s); this.saving.set(false); this.notify.success('Settings saved.'); },
       error: (e) => {
         this.notify.error(e);
         this.saving.set(false);
-        change.source.checked = !change.checked; // back to what is saved
+        undo();
         if (problemOf(e).code === 'REVISION_CONFLICT') this.load();
       },
     });

@@ -861,6 +861,7 @@
        "steps": [
         "Send SMS to customers and suppliers — the main switch for your business.",
         "Turn SMS on for new orders — new orders start with SMS switched on.",
+        "SMS language — বাংলা (the default) or English. A Bangla SMS holds only 70 characters, so an order SMS usually counts as 2 SMS; in English it is 1.",
         "An SMS goes out only when all three are on: this business switch, the customer's SMS switch and the order's Send SMS switch."
        ]
       },
@@ -2006,6 +2007,7 @@
        "steps": [
         "গ্রাহক ও সরবরাহকারীকে SMS পাঠান — আপনার ব্যবসার মূল সুইচ।",
         "নতুন অর্ডারে SMS চালু রাখুন — নতুন অর্ডার SMS চালু অবস্থায় শুরু হবে।",
+        "SMS-এর ভাষা — বাংলা (শুরুতে এটিই থাকে) বা English। একটি বাংলা SMS-এ মাত্র ৭০টি অক্ষর ধরে, তাই অর্ডারের SMS সাধারণত ২টি SMS হিসেবে গোনা হয়; ইংরেজিতে ১টি।",
         "SMS যায় শুধু তিনটিই চালু থাকলে: ব্যবসার এই সুইচ, গ্রাহকের SMS সুইচ এবং অর্ডারের \"SMS পাঠান\" সুইচ।"
        ]
       },

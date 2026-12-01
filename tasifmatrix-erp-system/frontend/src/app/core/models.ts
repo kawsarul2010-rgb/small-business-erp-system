@@ -294,11 +294,15 @@ export interface OrderSaveRequest {
 }
 
 /** The business's own settings (ADMIN changes, MANAGER reads). */
+export type SmsLanguage = 'BN' | 'EN';
+
 export interface BusinessSettings {
   smsEnabled: boolean;
   smsOnNewOrders: boolean;
   smsSentThisMonth: number;
   smsPartsThisMonth: number;
+  /** BN (the default) or EN. A Bangla SMS is Unicode: the invoice message is usually 2 SMS instead of 1. */
+  smsLanguage: SmsLanguage;
   revision: string | null;
   updatedDate: string | null;
   updatedByUserName: string | null;
